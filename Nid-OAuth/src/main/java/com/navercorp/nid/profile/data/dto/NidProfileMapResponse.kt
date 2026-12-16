@@ -10,5 +10,5 @@ data class NidProfileMapResponse(
     @SerializedName("message")
     val message: String?,
     @SerializedName("response")
-    val profile: Map<String, Any>?
+    val profile: Map<String, Any>?,
 )

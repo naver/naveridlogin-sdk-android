@@ -1,4 +1,4 @@
-package com.navercorp.nid.oauth.domain.enum
+package com.navercorp.nid.oauth.domain.vo
 
 /**
  *
@@ -22,28 +22,29 @@ enum class NidOAuthBehavior(
         message = "This will be removed from v6.1.0. Use LoginBehavior.DEFAULT instead.",
         replaceWith = ReplaceWith("LoginBehavior.DEFAULT"),
     )
-    DEFAULT     (allowsNaverApp = true,  allowsCustomTabs = true),
+    DEFAULT(allowsNaverApp = true, allowsCustomTabs = true),
+
     @Deprecated(
         message = "This will be removed from v6.1.0. Use LoginBehavior.NAVERAPP instead.",
         replaceWith = ReplaceWith("LoginBehavior.NAVERAPP"),
     )
-    NAVERAPP    (allowsNaverApp = true,  allowsCustomTabs = false),
+    NAVERAPP(allowsNaverApp = true, allowsCustomTabs = false),
+
     @Deprecated(
         message = "This will be removed from v6.1.0. Use LoginBehavior.CUSTOMTABS instead.",
         replaceWith = ReplaceWith("LoginBehavior.CUSTOMTABS"),
     )
-    CUSTOMTABS  (allowsNaverApp = false, allowsCustomTabs = true);
+    CUSTOMTABS(allowsNaverApp = false, allowsCustomTabs = true),
+    ;
 
     companion object {
         /**
          * Convert to LoginBehavior
          */
-        fun toLoginBehavior(behavior: NidOAuthBehavior): LoginBehavior {
-            return when (behavior) {
-                DEFAULT -> LoginBehavior.DEFAULT
-                NAVERAPP -> LoginBehavior.NAVERAPP
-                CUSTOMTABS -> LoginBehavior.CUSTOMTABS
-            }
+        fun toLoginBehavior(behavior: NidOAuthBehavior): LoginBehavior = when (behavior) {
+            DEFAULT -> LoginBehavior.DEFAULT
+            NAVERAPP -> LoginBehavior.NAVERAPP
+            CUSTOMTABS -> LoginBehavior.CUSTOMTABS
         }
     }
 }

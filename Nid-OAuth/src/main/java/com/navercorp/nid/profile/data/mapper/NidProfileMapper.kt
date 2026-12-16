@@ -15,68 +15,70 @@ import kotlin.collections.orEmpty
  * 실패할 경우, errorCode 및 errorDescription이 세팅된 빈 VO 반환
  */
 internal object NidProfileMapper {
-    fun toNidProfile(
-        response: NidApiResult<NidProfileResponse>,
-    ): NidProfile = when(response) {
-        is NidApiResult.Success -> {
-            val data = response.data
-            NidProfile(
-                profile = data.profile?.let {
-                    toNidProfileDetail(it)
-                } ?: NidProfileDetail.empty(),
-                error = NidOAuthErrorCode.fromString(data.resultCode),
-                errorDescription = data.message.orEmpty(),
-            )
+    fun toNidProfile(response: NidApiResult<NidProfileResponse>): NidProfile =
+        when (response) {
+            is NidApiResult.Success -> {
+                val data = response.data
+                NidProfile(
+                    profile =
+                        data.profile?.let {
+                            toNidProfileDetail(it)
+                        } ?: NidProfileDetail.empty(),
+                    error = NidOAuthErrorCode.fromString(data.resultCode),
+                    errorDescription = data.message.orEmpty(),
+                )
+            }
+            is NidApiResult.Failure ->
+                NidProfile(
+                    profile = NidProfileDetail.empty(),
+                    error = response.nidOAuthErrorCode,
+                    errorDescription = response.nidOAuthErrorDes,
+                )
+            is NidApiResult.Exception ->
+                NidProfile(
+                    profile = NidProfileDetail.empty(),
+                    error = response.nidOAuthErrorCode,
+                    errorDescription = response.nidOAuthErrorDes,
+                )
         }
-        is NidApiResult.Failure -> NidProfile(
-            profile = NidProfileDetail.empty(),
-            error = response.nidOAuthErrorCode,
-            errorDescription = response.nidOAuthErrorDes,
-        )
-        is NidApiResult.Exception -> NidProfile(
-            profile = NidProfileDetail.empty(),
-            error = response.nidOAuthErrorCode,
-            errorDescription = response.nidOAuthErrorDes,
-        )
-    }
 
-    fun toNidProfileDetail(
-        response: NidProfileDetailResponse
-    ): NidProfileDetail = NidProfileDetail(
-        id = response.id.orEmpty(),
-        nickname = response.nickname.orEmpty(),
-        name = response.name.orEmpty(),
-        email = response.email.orEmpty(),
-        gender = response.gender.orEmpty(),
-        age = response.age.orEmpty(),
-        birthday = response.birthday.orEmpty(),
-        profileImage = response.profileImage.orEmpty(),
-        birthYear = response.birthYear.orEmpty(),
-        mobile = response.mobile.orEmpty(),
-        ci = response.ci.orEmpty(),
-        encId = response.encId.orEmpty(),
-    )
+    fun toNidProfileDetail(response: NidProfileDetailResponse): NidProfileDetail =
+        NidProfileDetail(
+            id = response.id.orEmpty(),
+            nickname = response.nickname.orEmpty(),
+            name = response.name.orEmpty(),
+            email = response.email.orEmpty(),
+            gender = response.gender.orEmpty(),
+            age = response.age.orEmpty(),
+            birthday = response.birthday.orEmpty(),
+            profileImage = response.profileImage.orEmpty(),
+            birthYear = response.birthYear.orEmpty(),
+            mobile = response.mobile.orEmpty(),
+            ci = response.ci.orEmpty(),
+            encId = response.encId.orEmpty(),
+        )
 
-    fun toNidProfileMap(
-        response: NidApiResult<NidProfileMapResponse>,
-    ): NidProfileMap = when(response) {
-        is NidApiResult.Success -> {
-            val data = response.data
-            NidProfileMap(
-                error = NidOAuthErrorCode.fromString(data.resultCode),
-                errorDescription = data.message.orEmpty(),
-                profile = data.profile.orEmpty(),
-            )
+    fun toNidProfileMap(response: NidApiResult<NidProfileMapResponse>): NidProfileMap =
+        when (response) {
+            is NidApiResult.Success -> {
+                val data = response.data
+                NidProfileMap(
+                    error = NidOAuthErrorCode.fromString(data.resultCode),
+                    errorDescription = data.message.orEmpty(),
+                    profile = data.profile.orEmpty(),
+                )
+            }
+            is NidApiResult.Failure ->
+                NidProfileMap(
+                    profile = emptyMap(),
+                    error = response.nidOAuthErrorCode,
+                    errorDescription = response.nidOAuthErrorDes,
+                )
+            is NidApiResult.Exception ->
+                NidProfileMap(
+                    profile = emptyMap(),
+                    error = response.nidOAuthErrorCode,
+                    errorDescription = response.nidOAuthErrorDes,
+                )
         }
-        is NidApiResult.Failure -> NidProfileMap(
-            profile = emptyMap(),
-            error = response.nidOAuthErrorCode,
-            errorDescription = response.nidOAuthErrorDes
-        )
-        is NidApiResult.Exception -> NidProfileMap(
-            profile = emptyMap(),
-            error = response.nidOAuthErrorCode,
-            errorDescription = response.nidOAuthErrorDes,
-        )
-    }
 }

@@ -13,18 +13,23 @@ import com.nhn.android.oauth.BuildConfig
  * 네아로SDK에서 사용하는 공통 상수값을 정의한 클래스
  */
 object NidOAuthConstants {
-    /* SDK */
+    // SDK
     const val SDK_VERSION = BuildConfig.VERSION_NAME
 
-    /* Package Name */
+    // Package Name
     const val PACKAGE_NAME_NAVERAPP = "com.nhn.android.search"
     const val PACKAGE_NAME_CHROMEAPP = "com.android.chrome"
 
-    /* App Scheme */
+    // App Scheme
     const val SCHEME_OAUTH_LOGIN = "com.nhn.android.search.action.OAUTH2_LOGIN"
+
     @Deprecated("This field was deprecated")
     const val SCHEME_OAUTH_LOGIN_2NDAPP = "com.naver.android.action.OAUTH2_LOGIN"
 
-    /* Http Client */
+    // 인가 요청 prompt
+    const val PROMPT_LOGIN = "login"
+    const val PROMPT_CONSENT = "consent"
+
+    // Http Client
     const val TIME_OUT = 10_000L
 }

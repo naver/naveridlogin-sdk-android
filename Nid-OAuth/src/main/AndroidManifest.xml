@@ -32,11 +32,11 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Intent URL 에서 로그인 액티비티를 실행하기 위해 설정-->
+                <!-- v6 콜백. host 를 연동 앱 applicationId 로 파생해 앱 간 스킴 충돌을 막는다 -->
                 <data
-                    android:scheme="naver3rdpartylogin"
-                    android:host="authorize"
-                    android:path="/"/>
+                    android:scheme="nidlogin"
+                    android:host="${applicationId}"
+                    android:path="/oauth2redirect"/>
             </intent-filter>
         </activity>
 

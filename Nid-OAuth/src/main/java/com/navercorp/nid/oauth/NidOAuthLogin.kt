@@ -1,44 +1,12 @@
 package com.navercorp.nid.oauth
 
 import com.navercorp.nid.NidOAuth
-import com.navercorp.nid.NidServiceLocator
-import com.navercorp.nid.core.log.NidLog
-import com.navercorp.nid.oauth.domain.usecase.Login
 import com.navercorp.nid.oauth.util.NidOAuthCallback
 import com.navercorp.nid.profile.domain.vo.NidProfile
 import com.navercorp.nid.profile.domain.vo.NidProfileMap
 import com.navercorp.nid.profile.util.NidProfileCallback
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class NidOAuthLogin {
-    private val login by lazy {
-        Login(NidServiceLocator.provideOAuthRepository())
-    }
-
-    private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
-        NidLog.e(TAG, "CoroutineExceptionHandler $throwable")
-    }
-    private val ioScope = CoroutineScope(Dispatchers.IO + coroutineExceptionHandler)
-
-    @Deprecated(
-        message = "This method will be removed from v6.1.0. Use NidOAuth.requestLogin(cotext, callback) instead.",
-        replaceWith = ReplaceWith("NidOAuth.requestLogin(context, callback)"),
-    )
-    fun callRefreshAccessTokenApi(callback: NidOAuthCallback) = ioScope.launch {
-        val oauthToken = login.refreshToken()
-        withContext(Dispatchers.Main) {
-            if (oauthToken.isOAuthSuccess) {
-                callback.onSuccess()
-            } else {
-                callback.onFailure(oauthToken.error.code, oauthToken.errorDescription)
-            }
-        }
-    }
-
     @Deprecated(
         message = "This method will be removed from v6.1.0. Use NidOAuth.disconnect(callback) instead.",
         replaceWith = ReplaceWith("NidOAuth.disconnect(callback)"),
@@ -48,19 +16,25 @@ class NidOAuthLogin {
     }
 
     @Deprecated(
-        message = "This method will be removed from v6.1.0. Use NidOAuth.getUserProfile(callback) instead.",
-        replaceWith = ReplaceWith("NidOAuth.getUserProfile(callback)"),
+        message = "This method will be removed from v6.1.0. Use NidOAuth.getUserProfile(accessToken, callback) instead.",
+        replaceWith = ReplaceWith("NidOAuth.getUserProfile(accessToken, callback)"),
     )
-    fun callProfileApi(callback: NidProfileCallback<NidProfile>) {
-        NidOAuth.getUserProfile(callback)
+    fun callProfileApi(
+        accessToken: String,
+        callback: NidProfileCallback<NidProfile>,
+    ) {
+        NidOAuth.getUserProfile(accessToken, callback)
     }
 
     @Deprecated(
-        message = "This method will be removed from v6.1.0. Use NidOAuth.getUserProfileMap(callback) instead.",
-        replaceWith = ReplaceWith("NidOAuth.getUserProfileMap(callback)"),
+        message = "This method will be removed from v6.1.0. Use NidOAuth.getUserProfileMap(accessToken, callback) instead.",
+        replaceWith = ReplaceWith("NidOAuth.getUserProfileMap(accessToken, callback)"),
     )
-    fun getProfileMap(callback: NidProfileCallback<NidProfileMap>) {
-        NidOAuth.getUserProfileMap(callback)
+    fun getProfileMap(
+        accessToken: String,
+        callback: NidProfileCallback<NidProfileMap>,
+    ) {
+        NidOAuth.getUserProfileMap(accessToken, callback)
     }
 
     companion object {

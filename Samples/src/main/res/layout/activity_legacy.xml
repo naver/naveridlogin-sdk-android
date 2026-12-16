@@ -62,24 +62,6 @@
                     <TextView
                         android:layout_width="100dp"
                         android:layout_height="wrap_content"
-                        android:text="client secret" />
-
-                    <EditText
-                        android:id="@+id/oauth_clientsecret"
-                        android:layout_width="0dip"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="fill_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="100dp"
-                        android:layout_height="wrap_content"
                         android:text="client name" />
 
                     <EditText
@@ -271,22 +253,6 @@
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
                         android:text="AT" />
-                </LinearLayout>
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal" >
-                    <TextView
-                        android:layout_width="80dp"
-                        android:layout_height="wrap_content"
-                        android:text="RT" />
-                    <TextView
-                        android:id="@+id/tvRefreshToken"
-                        android:layout_width="0dip"
-                        android:layout_weight="1"
-                        android:layout_height="wrap_content"
-                        android:text="RT" />
                 </LinearLayout>
                 <LinearLayout
                     android:layout_width="match_parent"

@@ -15,19 +15,20 @@ data class NidProfileDetail(
     val encId: String,
 ) {
     companion object {
-        fun empty() = NidProfileDetail(
-            id = "",
-            nickname = "",
-            name = "",
-            email = "",
-            gender = "",
-            age = "",
-            birthday = "",
-            profileImage = "",
-            birthYear = "",
-            mobile = "",
-            ci = "",
-            encId = "",
-        )
+        fun empty() =
+            NidProfileDetail(
+                id = "",
+                nickname = "",
+                name = "",
+                email = "",
+                gender = "",
+                age = "",
+                birthday = "",
+                profileImage = "",
+                birthYear = "",
+                mobile = "",
+                ci = "",
+                encId = "",
+            )
     }
 }

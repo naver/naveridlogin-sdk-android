@@ -10,5 +10,5 @@ data class NidProfileResponse(
     @SerializedName("message")
     val message: String?,
     @SerializedName("response")
-    val profile: NidProfileDetailResponse?
+    val profile: NidProfileDetailResponse?,
 )

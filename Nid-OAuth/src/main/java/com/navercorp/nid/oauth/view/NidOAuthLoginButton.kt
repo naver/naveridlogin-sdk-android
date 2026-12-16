@@ -6,30 +6,29 @@ import android.util.AttributeSet
 import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.widget.AppCompatImageView
 import com.navercorp.nid.NaverIdLoginSDK
-import com.navercorp.nid.oauth.util.NidOAuthCallback
+import com.navercorp.nid.oauth.util.NidLoginCallback
 import com.nhn.android.oauth.R
 
 @Deprecated(
     message = "This will be removed from v6.1.0. Use NidLoginButton instead.",
     replaceWith = ReplaceWith("NidLoginButton"),
 )
-class NidOAuthLoginButton: AppCompatImageView {
-
+class NidOAuthLoginButton : AppCompatImageView {
     companion object {
         const val TAG = "NidOAuthLoginButton"
         var launcher: ActivityResultLauncher<Intent>? = null
-        var oauthLoginCallback: NidOAuthCallback? = null
+        var oauthLoginCallback: NidLoginCallback? = null
     }
 
-    constructor(context: Context): super(context) {
+    constructor(context: Context) : super(context) {
         init()
     }
 
-    constructor(context: Context, attrs: AttributeSet?): super(context, attrs) {
+    constructor(context: Context, attrs: AttributeSet?) : super(context, attrs) {
         init()
     }
 
-    constructor(context: Context, attrs: AttributeSet?, defStyle: Int): super(context, attrs, defStyle) {
+    constructor(context: Context, attrs: AttributeSet?, defStyle: Int) : super(context, attrs, defStyle) {
         init()
     }
 
@@ -60,8 +59,7 @@ class NidOAuthLoginButton: AppCompatImageView {
         message = "This method will be removed from v6.1.0. Use NidLoginButton.setOAuthLogin(oauthLoginCallback) instead.",
         replaceWith = ReplaceWith("NidLoginButton.setOAuthLogin(oauthLoginCallback)"),
     )
-    fun setOAuthLogin(oauthLoginCallback: NidOAuthCallback) {
+    fun setOAuthLogin(oauthLoginCallback: NidLoginCallback) {
         Companion.oauthLoginCallback = oauthLoginCallback
     }
-
 }

@@ -1,120 +1,99 @@
 package com.navercorp.nid.oauth.domain.usecase
 
 import com.navercorp.nid.core.data.errorcode.NidOAuthErrorCode
-import com.navercorp.nid.core.util.NidDeviceUtil
 import com.navercorp.nid.oauth.domain.repository.OAuthRepository
+import com.navercorp.nid.oauth.domain.vo.IdToken
 import com.navercorp.nid.oauth.domain.vo.LoginInfo
-import com.navercorp.nid.oauth.domain.vo.Token
+import com.navercorp.nid.oauth.domain.vo.LoginOutcome
+import com.navercorp.nid.oauth.domain.vo.LoginResult
 
 /**
  * Login을 수행하는 UseCase
- *
- * @param oauthRepository OAuth 관련 Repository
  */
 internal class Login(
     private val oauthRepository: OAuthRepository,
 ) {
-
     /**
-     * OAuth Code를 가지고 Access / Refresh Token 요청 수행
+     * OAuth Code를 가지고 Access Token 요청 수행
      */
-    suspend operator fun invoke(
-        loginInfo: LoginInfo,
-    ): Token {
+    suspend operator fun invoke(loginInfo: LoginInfo): LoginOutcome {
         val clientId = oauthRepository.getClientId().orEmpty()
-        val clientSecret = oauthRepository.getClientSecret().orEmpty()
         val oauthCode = loginInfo.oauthCode.orEmpty()
-        val oauthState = loginInfo.oauthState.orEmpty()
-        val locale = NidDeviceUtil.getLocale()
 
         // oauth 성공 / 실패 여부와 상관없이 Login 정보 저장
         saveLoginInfo(loginInfo)
 
         // 1. Access Token 요청
-        val oauthResult = oauthRepository.requestAccessToken(
-            clientId = clientId,
-            clientSecret = clientSecret,
-            state = oauthState,
-            code = oauthCode,
-            locale = locale,
-        )
-        var errorCode = oauthResult.error
+        // /oauth2/token은 client_secret, state를 받지 않고 PKCE code_verifier로 교환
+        val oauthResult =
+            oauthRepository.requestAccessToken(
+                clientId = clientId,
+                code = oauthCode,
+                codeVerifier = loginInfo.codeVerifier,
+                redirectUri = loginInfo.redirectUri.orEmpty(),
+            )
 
         if (oauthResult.isOAuthInterrupted) {
             // 2. OAuth 진행 중 사용자가 취소한 경우 처리
-            errorCode = NidOAuthErrorCode.CLIENT_USER_CANCEL
-            oauthRepository.saveLastErrorInfo(
-                code = errorCode.code,
-                desc = errorCode.description,
-            )
-        } else if (oauthResult.isOAuthSuccess) {
-            // 3. Access Token 요청이 성공한 경우 처리
-            oauthRepository.saveOAuthResult(oauthResult)
-        } else {
-            // 4. Access Token 요청이 실패한 경우 처리
+            return fail(NidOAuthErrorCode.CLIENT_USER_CANCEL)
+        }
+
+        if (!oauthResult.isOAuthSuccess) {
+            // 3. Access Token 요청이 실패한 경우 처리
+            // 저장하는 설명과 반환하는 설명이 같아야 하므로 서버 error_description을 그대로 사용
             oauthRepository.saveLastErrorInfo(
                 code = oauthResult.error.code,
                 desc = oauthResult.errorDescription,
             )
+            return LoginOutcome.Failure(oauthResult.error, oauthResult.errorDescription)
         }
 
-        return Token(
-            accessToken = oauthResult.accessToken,
-            refreshToken = oauthResult.refreshToken,
-            error = errorCode,
-            errorDescription = errorCode.description,
-        )
-    }
+        val idToken = IdToken.from(oauthResult.idToken)
 
-    private suspend fun saveLoginInfo(
-        loginInfo: LoginInfo,
-    ) {
-        oauthRepository.apply {
-            saveOAuthCode(loginInfo.oauthCode)
-            saveOAuthState(loginInfo.oauthState)
-            saveLastErrorInfo(
-                code = loginInfo.errorCode,
-                desc = loginInfo.errorDesc
+        // 4. nonce를 실어 보냈을 때만 대조 — 보관 nonce 유무가 곧 openid 요청 여부
+        val expectedNonce = loginInfo.nonce
+        val actualNonce = expectedNonce?.let { idToken?.nonce }
+
+        if (expectedNonce != null && actualNonce != expectedNonce) {
+            // 신뢰할 수 없는 토큰이므로 저장하지 않음
+            // id_token을 읽지 못한 경우와 서버가 다른 값을 에코한 경우를 코드로 구분
+            return fail(
+                if (actualNonce == null) {
+                    NidOAuthErrorCode.INVALID_ID_TOKEN
+                } else {
+                    NidOAuthErrorCode.INVALID_NONCE
+                },
             )
         }
+
+        oauthRepository.saveOAuthResult(oauthResult)
+
+        return LoginOutcome.Success(
+            LoginResult(
+                accessToken = oauthResult.accessToken,
+                idToken = idToken,
+            ),
+        )
     }
 
     /**
-     * Refresh Token을 사용하여 Access Token을 갱신하는 함수
+     * SDK가 판정한 실패를 저장하고 반환 (설명은 에러 코드의 문구 사용)
      */
-    suspend fun refreshToken(): Token{
-        val clientId = oauthRepository.getClientId().orEmpty()
-        val clientSecret = oauthRepository.getClientSecret().orEmpty()
-        val refreshToken = oauthRepository.getRefreshToken().orEmpty()
-        val locale = NidDeviceUtil.getLocale()
-
-        val oauthResult = oauthRepository.requestRefreshToken(
-            clientId = clientId,
-            clientSecret = clientSecret,
-            refreshToken = refreshToken,
-            locale = locale,
+    private suspend fun fail(errorCode: NidOAuthErrorCode): LoginOutcome.Failure {
+        oauthRepository.saveLastErrorInfo(
+            code = errorCode.code,
+            desc = errorCode.description,
         )
+        return LoginOutcome.Failure(errorCode, errorCode.description)
+    }
 
-        if (oauthResult.isOAuthSuccess) {
-            // Refresh Token 요청이 성공한 경우 처리
-            oauthRepository.apply {
-                saveAccessToken(oauthResult.accessToken)
-                val expireAt = System.currentTimeMillis() / 1000 + oauthResult.expiresIn
-                saveAccessTokenExpiresAt(expireAt)
-            }
-        } else {
-            // Access Token 요청이 실패한 경우 처리
-            oauthRepository.saveLastErrorInfo(
-                code = oauthResult.error.code,
-                desc = oauthResult.errorDescription,
+    private suspend fun saveLoginInfo(loginInfo: LoginInfo) {
+        oauthRepository.apply {
+            saveOAuthCode(loginInfo.oauthCode)
+            saveLastErrorInfo(
+                code = loginInfo.errorCode,
+                desc = loginInfo.errorDesc,
             )
         }
-
-        return Token(
-            accessToken = oauthResult.accessToken,
-            refreshToken = oauthResult.refreshToken,
-            error = oauthResult.error,
-            errorDescription = oauthResult.errorDescription
-        )
     }
 }

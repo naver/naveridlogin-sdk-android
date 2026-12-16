@@ -5,5 +5,5 @@ package com.navercorp.nid.oauth.domain.exception
  * @param message Exception 메시지
  */
 class NidOAuthException(
-    override val message: String?
-): Exception()
+    override val message: String?,
+) : Exception()

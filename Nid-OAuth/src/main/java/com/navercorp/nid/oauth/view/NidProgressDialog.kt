@@ -30,11 +30,10 @@ class NidProgressDialog {
         this.context = context
         this.dialog = AppCompatDialog(context)
 
-        init(null)
+        init()
     }
 
-
-    private fun init(cancelListener: DialogInterface.OnCancelListener?) {
+    private fun init() {
         dialog.setCancelable(true)
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         dialog.setContentView(R.layout.nid_progress_dialog)
@@ -47,7 +46,10 @@ class NidProgressDialog {
         showProgress(context.resources.getString(resourceId))
     }
 
-    fun showProgress(resourceId: Int, cancelListener: DialogInterface.OnCancelListener? = null) {
+    fun showProgress(
+        resourceId: Int,
+        cancelListener: DialogInterface.OnCancelListener? = null,
+    ) {
         showProgress(context.resources.getString(resourceId), cancelListener)
     }
 
@@ -55,7 +57,10 @@ class NidProgressDialog {
         showProgress(msg, null)
     }
 
-    fun showProgress(msg: String, cancelListener: DialogInterface.OnCancelListener? = null) {
+    fun showProgress(
+        msg: String,
+        cancelListener: DialogInterface.OnCancelListener? = null,
+    ) {
         if (context.isFinishing()) {
             return
         }

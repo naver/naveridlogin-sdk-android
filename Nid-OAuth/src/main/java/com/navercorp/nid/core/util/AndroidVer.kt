@@ -11,7 +11,6 @@ package com.navercorp.nid.core.util
  * Android Version 관리를 위한 유틸
  */
 object AndroidVer {
-
     /**
      * 미지원 api (Less than min sdk version)
      */
