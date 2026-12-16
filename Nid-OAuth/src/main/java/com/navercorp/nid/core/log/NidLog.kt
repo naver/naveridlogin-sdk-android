@@ -10,17 +10,18 @@ import com.nhn.android.oauth.BuildConfig
  * @author Namhoon Kim. (namhun.kim@navercorp.com)
  *         Naver Authentication Platform Development.
  *
- * 네아로SDK에서 사용하는 Logger 클래스
+ * 네아로 SDK Logger
  */
 object NidLog {
     private var instance: INidLog = ReleaseNidLog()
 
     fun init() {
-        instance = if (BuildConfig.BUILD_TYPE.equals("debug", ignoreCase = true)) {
-            DebugNidLog()
-        } else {
-            ReleaseNidLog()
-        }
+        instance =
+            if (BuildConfig.BUILD_TYPE.equals("debug", ignoreCase = true)) {
+                DebugNidLog()
+            } else {
+                ReleaseNidLog()
+            }
     }
 
     @JvmStatic
@@ -36,42 +37,66 @@ object NidLog {
     }
 
     @JvmStatic
-    fun v(tag: String, message: String) {
+    fun v(
+        tag: String,
+        message: String,
+    ) {
         instance.v(tag, message)
     }
 
     @JvmStatic
-    fun d(tag: String, message: String) {
+    fun d(
+        tag: String,
+        message: String,
+    ) {
         instance.d(tag, message)
     }
 
     @JvmStatic
-    fun d(tag: String, exception: Exception) {
+    fun d(
+        tag: String,
+        exception: Exception,
+    ) {
         instance.d(tag, exception.toMessage())
     }
 
     @JvmStatic
-    fun i(tag: String, message: String) {
+    fun i(
+        tag: String,
+        message: String,
+    ) {
         instance.i(tag, message)
     }
 
     @JvmStatic
-    fun w(tag: String, message: String) {
+    fun w(
+        tag: String,
+        message: String,
+    ) {
         instance.w(tag, message)
     }
 
     @JvmStatic
-    fun e(tag: String, message: String) {
+    fun e(
+        tag: String,
+        message: String,
+    ) {
         instance.e(tag, message)
     }
 
     @JvmStatic
-    fun e(tag: String, exception: Exception) {
+    fun e(
+        tag: String,
+        exception: Exception,
+    ) {
         instance.e(tag, exception.toMessage())
     }
 
     @JvmStatic
-    fun wtf(tag: String, message: String) {
+    fun wtf(
+        tag: String,
+        message: String,
+    ) {
         instance.wtf(tag, message)
     }
 }

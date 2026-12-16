@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    id("org.jetbrains.kotlin.plugin.compose") version libs.versions.kotlin.get()
 }
 
 android {
@@ -45,7 +46,9 @@ android {
     lint.checkReleaseBuilds = false
 
     buildFeatures {
+        // LegacyActivity 가 activity_legacy.xml 을 씀
         viewBinding = true
+        compose = true
     }
     namespace = "com.navercorp.nid.oauth.sample"
 }
@@ -67,4 +70,18 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.2.0")
     implementation("com.google.android.material:material:1.2.1")
     implementation("androidx.constraintlayout:constraintlayout:2.0.1")
+
+    // by viewModels()
+    implementation("androidx.activity:activity-ktx:1.8.0")
+    // viewModelScope
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.3")
+
+    // JWKS 조회
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.gson)
+
+    implementation(platform("androidx.compose:compose-bom:2024.02.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.8.0")
 }

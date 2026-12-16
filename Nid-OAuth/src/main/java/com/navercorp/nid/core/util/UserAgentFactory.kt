@@ -13,13 +13,13 @@ import com.navercorp.nid.core.log.NidLog
  * @author Namhoon Kim. (namhun.kim@navercorp.com)
  *         Naver Authentication Platform Development.
  *
- * 네아로SDK에서 사용할 User-Agent 값을 뽑는다.
+ * 네아로 SDK에서 사용할 User-Agent 생성
  */
 object UserAgentFactory {
-    private val TAG = "UserAgentFactory"
+    private const val TAG = "UserAgentFactory"
 
     /**
-     * UserAgent를 생성한다.
+     * UserAgent 생성
      */
     fun create(): String {
         // Android Version
@@ -45,26 +45,29 @@ object UserAgentFactory {
         try {
             val context = NidOAuth.getApplicationContext()
             val packageManger = context.packageManager
-            val packageInfo = packageManger.getPackageInfo(
-                context.packageName,
-                PackageManager.GET_GIDS or PackageManager.GET_SIGNATURES or PackageManager.GET_META_DATA
-            )
+            val packageInfo =
+                packageManger.getPackageInfo(
+                    context.packageName,
+                    PackageManager.GET_GIDS or PackageManager.GET_SIGNATURES or PackageManager.GET_META_DATA,
+                )
             var appId: String = ""
             packageInfo.applicationInfo?.loadDescription(packageManger)?.let {
-                appId = if (it.matches(Regex("^[a-zA-Z0-9]*\$"))) {
-                    ",appId:${it}"
+                appId =
+                    if (it.matches(Regex("^[a-zA-Z0-9]*\$"))) {
+                        ",appId:$it"
+                    } else {
+                        ""
+                    }
+            }
+
+            val versionCode =
+                if (Build.VERSION.SDK_INT >= AndroidVer.API_28_PIE) {
+                    packageInfo.longVersionCode
                 } else {
-                    ""
+                    packageInfo.versionCode.toLong()
                 }
-            }
 
-            val versionCode = if (Build.VERSION.SDK_INT >= AndroidVer.API_28_PIE) {
-                packageInfo.longVersionCode
-            } else {
-                packageInfo.versionCode.toLong()
-            }
-
-            appInfo = "${context.packageName}/${packageInfo.versionName}($versionCode,uid:${packageInfo.applicationInfo?.uid}${appId})".refine()
+            appInfo = "${context.packageName}/${packageInfo.versionName}($versionCode,uid:${packageInfo.applicationInfo?.uid}$appId)".refine()
         } catch (e: PackageManager.NameNotFoundException) {
             appInfo = null
             NidLog.e(TAG, e)

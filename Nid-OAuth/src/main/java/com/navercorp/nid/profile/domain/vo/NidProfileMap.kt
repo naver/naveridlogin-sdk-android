@@ -7,6 +7,6 @@ data class NidProfileMap(
     val error: NidOAuthErrorCode,
     val errorDescription: String,
 ) {
-    val isValid : Boolean
+    val isValid: Boolean
         get() = !(profile["id"] as? String).isNullOrEmpty()
 }

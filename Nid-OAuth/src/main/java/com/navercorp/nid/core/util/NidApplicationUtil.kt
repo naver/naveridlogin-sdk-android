@@ -2,12 +2,11 @@ package com.navercorp.nid.core.util
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
-import android.net.Uri
 import android.os.Build
 import androidx.browser.customtabs.CustomTabsService
+import androidx.core.net.toUri
 import com.navercorp.nid.core.log.NidLog
 import com.navercorp.nid.oauth.NidOAuthConstants
 
@@ -24,38 +23,40 @@ import com.navercorp.nid.oauth.NidOAuthConstants
 object NidApplicationUtil {
     const val TAG = "NidApplicationUtil"
 
-
     /**
-     * 네이버앱의 설치 여부를 검증한다.
+     * 네이버앱 설치 여부
      */
     fun isExistNaverApp(context: Context): Boolean = isExistApplication(context, NidOAuthConstants.PACKAGE_NAME_NAVERAPP)
 
     /**
-     * 크롬의 설치 여부를 검증한다.
+     * 크롬 설치 여부
      */
     fun isExistChromeApp(context: Context): Boolean = isExistApplication(context, NidOAuthConstants.PACKAGE_NAME_CHROMEAPP)
 
     /**
-     * 특정 앱의 설치 여부를 검증한다.
-     *
-     * @param packageName 검증할 앱의 packageName
+     * 특정 앱 설치 여부
      */
-    fun isExistApplication(context: Context, packageName: String): Boolean {
+    fun isExistApplication(
+        context: Context,
+        packageName: String,
+    ): Boolean {
         var intent = context.packageManager.getLaunchIntentForPackage(packageName)
         return (intent != null)
     }
 
     /**
-     * IntentName으로 쿼리가 가능한 Activity 리스트를 획득한 뒤, 리스트에 가용한 애플리케이션이 있는지 검증한다.
-     *
-     * @param packageName 검증할 앱의 packageName
-     * @param intentName 쿼리할 intent filter name
+     * [packageName] 앱에 [intentName] 액션을 처리할 수 있는 Activity가 있는지 여부
      */
-    fun isExistIntentFilter(context: Context, packageName: String, intentName: String): Boolean {
-        var resolveInfoList = context.packageManager.queryIntentActivities(
-            Intent(intentName),
-            PackageManager.GET_META_DATA
-        )
+    fun isExistIntentFilter(
+        context: Context,
+        packageName: String,
+        intentName: String,
+    ): Boolean {
+        var resolveInfoList =
+            context.packageManager.queryIntentActivities(
+                Intent(intentName),
+                PackageManager.GET_META_DATA,
+            )
 
         resolveInfoList.forEach {
             NidLog.d(TAG, "intent filter name : $intentName")
@@ -67,48 +68,64 @@ object NidApplicationUtil {
         return false
     }
 
-    fun isNotExistIntentFilter(context: Context, packageName: String, intentName: String): Boolean = !isExistIntentFilter(context, packageName, intentName)
+    fun isNotExistIntentFilter(
+        context: Context,
+        packageName: String,
+        intentName: String,
+    ): Boolean = !isExistIntentFilter(context, packageName, intentName)
 
-    private fun getCustomTabsPackageList(context: Context): List<PackageInfo> {
+    /**
+     * 커스텀탭을 실행할 패키지
+     * 기본 브라우저가 커스텀탭을 지원하면 기본 브라우저, 아니면 커스텀탭을 지원하는 첫 번째 앱
+     */
+    internal fun getCustomTabsPackageName(context: Context): String? {
         val packageManager = context.packageManager
-        // Get default VIEW intent handler.
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("http://www.example.com"))
-        // Get all apps that can handle VIEW intents.
-        val resolvedActivityList = packageManager.queryIntentActivities(intent, 0)
+        val browserIntent = Intent(Intent.ACTION_VIEW, "https://www.example.com".toUri())
 
-        val customTabsPackageList = mutableListOf<PackageInfo>()
-        resolvedActivityList.forEach {
-            val intent = Intent()
-            intent.apply {
-                action = CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION
-                `package` = it.activityInfo.packageName
-            }
-            NidLog.d(TAG, "getCustomTabsPackageList : ${it.activityInfo.packageName}")
-            if (packageManager.resolveService(intent, 0) != null) {
-                try {
-                    val applicationInfo = packageManager.getApplicationInfo(it.activityInfo.packageName, 0)
-                    if (applicationInfo.enabled) {
-                        val packageInfo = packageManager.getPackageInfo(it.activityInfo.packageName, 0)
-                        customTabsPackageList.add(packageInfo)
-                    }
-                } catch (e: PackageManager.NameNotFoundException) {
-                    NidLog.d(TAG, e)
-                }
-            }
-        }
-        return customTabsPackageList
+        // 기본 브라우저 지정 여부와 관계없이 https를 여는 모든 앱
+        val browserPackageList =
+            packageManager
+                .queryIntentActivities(browserIntent, browserQueryFlags())
+                .map { it.activityInfo.packageName }
+        // 그중 커스텀탭을 지원하는 앱
+        val customTabsPackageList =
+            packageManager
+                .queryIntentServices(Intent(CustomTabsService.ACTION_CUSTOM_TABS_CONNECTION), 0)
+                .map { it.serviceInfo.packageName }
+                .filter { it in browserPackageList }
+                .distinct()
+
+        val defaultBrowserPackageName = getDefaultBrowserPackageName(context)
+        NidLog.d(TAG, "getCustomTabsPackageName : default=$defaultBrowserPackageName, customTabs=$customTabsPackageList")
+
+        // 기본 브라우저 우선, 기본 브라우저가 없거나 커스텀탭을 지원하지 않으면 첫 번째 지원 앱
+        return defaultBrowserPackageName?.takeIf { it in customTabsPackageList } ?: customTabsPackageList.firstOrNull()
     }
 
-    fun isCustomTabsAvailable(context: Context): Boolean {
-        val customTabsPackageList = getCustomTabsPackageList(context)
-        return customTabsPackageList.isNotEmpty()
-    }
+    /**
+     * 커스텀탭 실행 시 지정할 패키지
+     * 기본 브라우저가 커스텀탭을 지원하면 지정하지 않음
+     */
+    internal fun getCustomTabsPackageNameToSet(context: Context): String? = getCustomTabsPackageName(context)?.takeIf { it != getDefaultBrowserPackageName(context) }
+
+    private fun getDefaultBrowserPackageName(context: Context): String? = context.packageManager
+        .resolveActivity(Intent(Intent.ACTION_VIEW, "https://www.example.com".toUri()), PackageManager.MATCH_DEFAULT_ONLY)
+        ?.activityInfo
+        ?.packageName
+
+    // 기본 브라우저가 지정돼 있으면 기본 브라우저만 조회되므로 MATCH_ALL로 전체 조회 (API 23+)
+    private fun browserQueryFlags(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PackageManager.MATCH_ALL else 0
+
+    fun isCustomTabsAvailable(context: Context): Boolean = getCustomTabsPackageName(context) != null
 
     fun isNotCustomTabsAvailable(context: Context): Boolean = !isCustomTabsAvailable(context)
 
     fun getNaverAppVersion(context: Context): Long = getApplicationVersion(context, NidOAuthConstants.PACKAGE_NAME_NAVERAPP)
 
-    private fun getApplicationVersion(context: Context, packageName: String): Long {
+    private fun getApplicationVersion(
+        context: Context,
+        packageName: String,
+    ): Long {
         val packageManager = context.packageManager
 
         return try {
@@ -124,8 +141,5 @@ object NidApplicationUtil {
         }
     }
 
-    fun getConnectivityManager(context: Context): ConnectivityManager {
-        return context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    }
-
+    fun getConnectivityManager(context: Context): ConnectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 }

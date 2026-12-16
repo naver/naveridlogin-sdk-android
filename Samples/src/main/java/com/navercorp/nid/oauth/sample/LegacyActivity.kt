@@ -16,9 +16,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import com.navercorp.nid.NaverIdLoginSDK
+import com.navercorp.nid.core.log.NidLog
 import com.navercorp.nid.oauth.NidOAuthLogin
-import com.navercorp.nid.oauth.domain.enum.NidOAuthBehavior
-import com.navercorp.nid.oauth.sample.databinding.ActivityMainBinding
+import com.navercorp.nid.oauth.domain.vo.LoginResult
+import com.navercorp.nid.oauth.domain.vo.NidOAuthBehavior
+import com.navercorp.nid.oauth.sample.databinding.ActivityLegacyBinding
+import com.navercorp.nid.oauth.util.NidLoginCallback
 import com.navercorp.nid.oauth.util.NidOAuthCallback
 import com.navercorp.nid.profile.domain.vo.NidProfile
 import com.navercorp.nid.profile.domain.vo.NidProfileMap
@@ -26,15 +29,14 @@ import com.navercorp.nid.profile.util.NidProfileCallback
 
 class LegacyActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityMainBinding
+    private lateinit var binding: ActivityLegacyBinding
     private lateinit var context: Context
 
     private var clientId = "jyvqXeaVOVmV"
-    private var clientSecret = "527300A0_COq1_XV33cf"
     private var clientName = "네이버 아이디로 로그인"
 
     private val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        when(result.resultCode) {
+        when (result.resultCode) {
             RESULT_OK -> {
                 // 성공
                 updateView()
@@ -51,7 +53,7 @@ class LegacyActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // View Binding
-        binding = ActivityMainBinding.inflate(layoutInflater)
+        binding = ActivityLegacyBinding.inflate(layoutInflater)
         binding.toolbar.title = title
         applyEdgeToEdge()
         setContentView(binding.root)
@@ -69,7 +71,7 @@ class LegacyActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
             val systemBarInsets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
             )
             val imeInsets = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
 
@@ -86,13 +88,13 @@ class LegacyActivity : AppCompatActivity() {
             binding.toolbar.updatePadding(
                 left = systemBarInsets.left,
                 top = systemBarInsets.top,
-                right = systemBarInsets.right
+                right = systemBarInsets.right,
             )
 
             binding.container.updatePadding(
                 left = systemBarInsets.left,
                 right = systemBarInsets.right,
-                bottom = bottomPadding
+                bottom = bottomPadding,
             )
             WindowInsetsCompat.CONSUMED
         }
@@ -110,7 +112,7 @@ class LegacyActivity : AppCompatActivity() {
         // Initialize NAVER id login SDK
         NaverIdLoginSDK.apply {
             showDevelopersLog(true)
-            initialize(context, clientId, clientSecret, clientName)
+            initialize(context, clientId, clientName)
             isShowMarketLink = true
             isShowBottomTab = true
         }
@@ -125,13 +127,30 @@ class LegacyActivity : AppCompatActivity() {
                 Toast.makeText(
                     context,
                     "errorCode:$errorCode, errorDesc:$errorDesc",
-                    Toast.LENGTH_SHORT
+                    Toast.LENGTH_SHORT,
                 ).show()
                 updateView()
             }
         }
 
-        binding.buttonOAuthLoginImg.setOAuthLogin(nidOAuthCallback)
+        // 로그인 결과를 값으로 받는 콜백
+        val nidLoginCallback = object : NidLoginCallback {
+            override fun onSuccess(result: LoginResult) {
+                NidLog.d("LegacyActivity", "idToken: ${result.idToken?.rawValue}")
+                updateView()
+            }
+
+            override fun onFailure(errorCode: String, errorDesc: String) {
+                Toast.makeText(
+                    context,
+                    "errorCode:$errorCode, errorDesc:$errorDesc",
+                    Toast.LENGTH_SHORT,
+                ).show()
+                updateView()
+            }
+        }
+
+        binding.buttonOAuthLoginImg.setOAuthLogin(nidLoginCallback)
 
         // 로그인 Launcher
         binding.loginLauncher.setOnClickListener {
@@ -144,7 +163,7 @@ class LegacyActivity : AppCompatActivity() {
             NaverIdLoginSDK.behavior = NidOAuthBehavior.DEFAULT
             NaverIdLoginSDK.authenticate(
                 context = this,
-                callback = nidOAuthCallback,
+                callback = nidLoginCallback,
             )
         }
 
@@ -158,56 +177,61 @@ class LegacyActivity : AppCompatActivity() {
             NidOAuthLogin().callDeleteTokenApi(nidOAuthCallback)
         }
 
-        // 토큰 갱신
+        // 토큰 갱신 — v6는 refresh_token을 발급하지 않아 재로그인으로 대체
         binding.refreshToken.setOnClickListener {
-            NidOAuthLogin().callRefreshAccessTokenApi(nidOAuthCallback)
+            NaverIdLoginSDK.authenticate(this, nidLoginCallback)
         }
 
         // Api 호출
         binding.profileApi.setOnClickListener {
+            NidOAuthLogin().callProfileApi(
+                NaverIdLoginSDK.getAccessToken().orEmpty(),
+                object : NidProfileCallback<NidProfile> {
+                    override fun onSuccess(result: NidProfile) {
+                        Toast.makeText(
+                            context,
+                            "$result",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        binding.tvApiResult.text = result.toString()
+                    }
 
-            NidOAuthLogin().callProfileApi(object : NidProfileCallback<NidProfile> {
-                override fun onSuccess(result: NidProfile) {
-                    Toast.makeText(
-                        context,
-                        "$result",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    binding.tvApiResult.text = result.toString()
-                }
-
-                override fun onFailure(errorCode: String, errorDesc: String) {
-                    Toast.makeText(
-                        context,
-                        "errorCode:$errorCode, errorDesc:$errorDesc",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    binding.tvApiResult.text = ""
-                }
-            })
+                    override fun onFailure(errorCode: String, errorDesc: String) {
+                        Toast.makeText(
+                            context,
+                            "errorCode:$errorCode, errorDesc:$errorDesc",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        binding.tvApiResult.text = ""
+                    }
+                },
+            )
         }
 
         // 프로필 Map 호출
         binding.profileMapApi.setOnClickListener {
-            NidOAuthLogin().getProfileMap(object : NidProfileCallback<NidProfileMap> {
-                override fun onSuccess(result: NidProfileMap) {
-                    Toast.makeText(
-                        context,
-                        "$result",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    binding.tvApiResult.text = result.toString()
-                }
+            NidOAuthLogin().getProfileMap(
+                NaverIdLoginSDK.getAccessToken().orEmpty(),
+                object : NidProfileCallback<NidProfileMap> {
+                    override fun onSuccess(result: NidProfileMap) {
+                        Toast.makeText(
+                            context,
+                            "$result",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        binding.tvApiResult.text = result.toString()
+                    }
 
-                override fun onFailure(errorCode: String, errorDesc: String) {
-                    Toast.makeText(
-                        context,
-                        "errorCode:$errorCode, errorDesc:$errorDesc",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    binding.tvApiResult.text = ""
-                }
-            })
+                    override fun onFailure(errorCode: String, errorDesc: String) {
+                        Toast.makeText(
+                            context,
+                            "errorCode:$errorCode, errorDesc:$errorDesc",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        binding.tvApiResult.text = ""
+                    }
+                },
+            )
         }
 
         // 네이버앱 로그인 (Callback)
@@ -215,7 +239,7 @@ class LegacyActivity : AppCompatActivity() {
             NaverIdLoginSDK.behavior = NidOAuthBehavior.NAVERAPP
             NaverIdLoginSDK.authenticate(
                 context = this,
-                callback = nidOAuthCallback,
+                callback = nidLoginCallback,
             )
         }
 
@@ -224,7 +248,7 @@ class LegacyActivity : AppCompatActivity() {
             NaverIdLoginSDK.behavior = NidOAuthBehavior.CUSTOMTABS
             NaverIdLoginSDK.authenticate(
                 context = this,
-                callback = nidOAuthCallback,
+                callback = nidLoginCallback,
             )
         }
 
@@ -242,7 +266,7 @@ class LegacyActivity : AppCompatActivity() {
             NaverIdLoginSDK.behavior = NidOAuthBehavior.DEFAULT
             NaverIdLoginSDK.reagreeAuthenticate(
                 context = this,
-                callback = nidOAuthCallback,
+                callback = nidLoginCallback,
             )
         }
 
@@ -250,43 +274,41 @@ class LegacyActivity : AppCompatActivity() {
         val oauthClientSpinnerAdapter = ArrayAdapter.createFromResource(
             this,
             R.array.client_list,
-            android.R.layout.simple_spinner_item
+            android.R.layout.simple_spinner_item,
         )
         oauthClientSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 
         binding.consumerListSpinner.prompt = "샘플에서 이용할 client 를 선택하세요"
         binding.consumerListSpinner.adapter = oauthClientSpinnerAdapter
         binding.consumerListSpinner.onItemSelectedListener = object : OnItemSelectedListener {
-            override fun onItemSelected(parents: AdapterView<*>?, view: View?, pos: Int, id: Long) {
-                Toast.makeText(this@LegacyActivity,
+            override fun onItemSelected(
+                parents: AdapterView<*>?,
+                view: View?,
+                pos: Int,
+                id: Long,
+            ) {
+                Toast.makeText(
+                    this@LegacyActivity,
                     oauthClientSpinnerAdapter.getItem(pos).toString() + "가 선택됨",
-                    Toast.LENGTH_SHORT
+                    Toast.LENGTH_SHORT,
                 ).show()
                 if (oauthClientSpinnerAdapter.getItem(pos) == "네이버아이디로로그인") {
                     clientId = "jyvqXeaVOVmV"
-                    clientSecret = "527300A0_COq1_XV33cf"
                     clientName = "네이버 아이디로 로그인"
                 } else if (oauthClientSpinnerAdapter.getItem(pos) == "소셜게임(12G)") {
                     clientId = "5875kZ1sZ_aL"
-                    clientSecret = "509C949A_yi7jOzKU4Pg"
                     clientName = "소셜게임"
                 } else if (oauthClientSpinnerAdapter.getItem(pos) == "ERROR_NO_NAME") {
-                    clientId= "5875kZ1sZ_aL"
-                    clientSecret = "509C949A_yi7jOzKU4Pg"
+                    clientId = "5875kZ1sZ_aL"
                     clientName = ""
                 } else if (oauthClientSpinnerAdapter.getItem(pos) == "ERROR_CLIENT_ID") {
                     clientId = "5875kZ1sZ_a"
-                    clientSecret = "509C949A_yi7jOzKU4Pg"
                     clientName = "ERROR_CLIENT_ID"
-                } else if (oauthClientSpinnerAdapter.getItem(pos) == "ERROR_CLIENT_SECRET") {
-                    clientId = "jyvqXeaVOVmV"
-                    clientSecret = "509C949Ayi7jOzKU4Pg"
-                    clientName = "ERROR_CLIENT_SECRET"
                 } else {
                     return
                 }
                 updateUserData()
-                NaverIdLoginSDK.initialize(context, clientId, clientSecret, clientName)
+                NaverIdLoginSDK.initialize(context, clientId, clientName)
             }
 
             override fun onNothingSelected(parents: AdapterView<*>?) {
@@ -297,10 +319,9 @@ class LegacyActivity : AppCompatActivity() {
         // Client 정보 변경
         binding.buttonOAuthInit.setOnClickListener {
             clientId = binding.oauthClientid.text.toString()
-            clientSecret = binding.oauthClientsecret.text.toString()
             clientName = binding.oauthClientname.text.toString()
 
-            NaverIdLoginSDK.initialize(context, clientId, clientSecret, clientName)
+            NaverIdLoginSDK.initialize(context, clientId, clientName)
             updateUserData()
         }
         updateUserData()
@@ -308,7 +329,6 @@ class LegacyActivity : AppCompatActivity() {
 
     private fun updateView() {
         binding.tvAccessToken.text = NaverIdLoginSDK.getAccessToken()
-        binding.tvRefreshToken.text = NaverIdLoginSDK.getRefreshToken()
         binding.tvExpires.text = NaverIdLoginSDK.getExpiresAt().toString()
         binding.tvType.text = NaverIdLoginSDK.getTokenType()
         binding.tvState.text = NaverIdLoginSDK.getState().toString()
@@ -316,8 +336,6 @@ class LegacyActivity : AppCompatActivity() {
 
     private fun updateUserData() {
         binding.oauthClientid.setText(clientId)
-        binding.oauthClientsecret.setText(clientSecret)
         binding.oauthClientname.setText(clientName)
     }
-
 }

@@ -12,11 +12,11 @@ import retrofit2.http.Header
 interface NidProfileService {
     @GET("nid/me")
     suspend fun requestApi(
-        @Header("Authorization") authorization: String
+        @Header("Authorization") authorization: String,
     ): Response<NidProfileResponse>
 
     @GET("nid/me")
     suspend fun getProfileMap(
-        @Header("Authorization") authorization: String
+        @Header("Authorization") authorization: String,
     ): Response<NidProfileMapResponse>
 }

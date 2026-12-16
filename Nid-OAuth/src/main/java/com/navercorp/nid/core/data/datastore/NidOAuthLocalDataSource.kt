@@ -48,7 +48,7 @@ internal object NidOAuthLocalDataSource : OAuthLocalDataSource {
     private val secretKey: SecretKey by lazy {
         NidKeyStoreManager.getOrCreateSecretKey(
             keyAlias = KEY_ALIAS,
-            keyAlgorithm = keyAlgorithm
+            keyAlgorithm = keyAlgorithm,
         )
     }
 
@@ -74,17 +74,16 @@ internal object NidOAuthLocalDataSource : OAuthLocalDataSource {
         scope?.cancel()
     }
 
-    // 새로운 scope, sateFlow 생성
-    private fun createPreferencesStateFlow(scope: CoroutineScope): StateFlow<Preferences> =
-        nidDataStore.data
-            .catch {
-                NidLog.e(TAG, "nidDataStore.data error")
-                emit(emptyPreferences())
-            }.stateIn(
-                scope = scope,
-                started = SharingStarted.Eagerly,
-                initialValue = emptyPreferences()
-            )
+    // 주어진 scope에서 공유할 StateFlow 생성
+    private fun createPreferencesStateFlow(scope: CoroutineScope): StateFlow<Preferences> = nidDataStore.data
+        .catch {
+            NidLog.e(TAG, "nidDataStore.data error")
+            emit(emptyPreferences())
+        }.stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyPreferences(),
+        )
 
     /**
      * type prefixes for type-safe keys
@@ -100,81 +99,109 @@ internal object NidOAuthLocalDataSource : OAuthLocalDataSource {
      * generate type-safe keys
      */
     private fun getIntKey(key: String) = "${INT_PREFIX}$key"
+
     private fun getLongKey(key: String) = "${LONG_PREFIX}$key"
+
     private fun getBooleanKey(key: String) = "${BOOLEAN_PREFIX}$key"
+
     private fun getStringKey(key: String) = "${STRING_PREFIX}$key"
+
     private fun getFloatKey(key: String) = "${FLOAT_PREFIX}$key"
+
     private fun getDoubleKey(key: String) = "${DOUBLE_PREFIX}$key"
 
     /**
      * conversion to byteArray
      */
-    private fun Int.toByteArray(): ByteArray =
-        ByteBuffer.allocate(SIZE_BYTES).apply {
+    private fun Int.toByteArray(): ByteArray = ByteBuffer
+        .allocate(SIZE_BYTES)
+        .apply {
             putInt(this@toByteArray)
         }.array()
 
-    private fun Long.toByteArray(): ByteArray =
-        ByteBuffer.allocate(Long.SIZE_BYTES).apply {
+    private fun Long.toByteArray(): ByteArray = ByteBuffer
+        .allocate(Long.SIZE_BYTES)
+        .apply {
             putLong(this@toByteArray)
         }.array()
 
-    private fun Boolean.toByteArray(): ByteArray =
-        byteArrayOf(if (this) 1 else 0)
+    private fun Boolean.toByteArray(): ByteArray = byteArrayOf(if (this) 1 else 0)
 
-    private fun String.toByteArray(): ByteArray =
-        this.toByteArray(Charsets.UTF_8)
+    private fun String.toByteArray(): ByteArray = this.toByteArray(Charsets.UTF_8)
 
-    private fun Float.toByteArray(): ByteArray =
-        ByteBuffer.allocate(Float.SIZE_BYTES).apply {
+    private fun Float.toByteArray(): ByteArray = ByteBuffer
+        .allocate(Float.SIZE_BYTES)
+        .apply {
             putFloat(this@toByteArray)
         }.array()
 
-    private fun Double.toByteArray(): ByteArray =
-        ByteBuffer.allocate(Double.SIZE_BYTES).apply {
+    private fun Double.toByteArray(): ByteArray = ByteBuffer
+        .allocate(Double.SIZE_BYTES)
+        .apply {
             putDouble(this@toByteArray)
         }.array()
 
     /**
      * save data
      */
-    override suspend fun save(key: String, value: Int) {
+    override suspend fun save(
+        key: String,
+        value: Int,
+    ) {
         val typeKey = getIntKey(key)
         val byteArray = value.toByteArray()
         saveData(typeKey, byteArray)
     }
 
-    override suspend fun save(key: String, value: Long) {
+    override suspend fun save(
+        key: String,
+        value: Long,
+    ) {
         val typeKey = getLongKey(key)
         val byteArray = value.toByteArray()
         saveData(typeKey, byteArray)
     }
 
-    override suspend fun save(key: String, value: String?) {
+    override suspend fun save(
+        key: String,
+        value: String?,
+    ) {
         val typeKey = getStringKey(key)
         val byteArray = value?.toByteArray() ?: return
         saveData(typeKey, byteArray)
     }
 
-    override suspend fun save(key: String, value: Boolean) {
+    override suspend fun save(
+        key: String,
+        value: Boolean,
+    ) {
         val typeKey = getBooleanKey(key)
         val byteArray = value.toByteArray()
         saveData(typeKey, byteArray)
     }
 
-    override suspend fun save(key: String, value: Float) {
+    override suspend fun save(
+        key: String,
+        value: Float,
+    ) {
         val typeKey = getFloatKey(key)
         val byteArray = value.toByteArray()
         saveData(typeKey, byteArray)
     }
 
-    override suspend fun save(key: String, value: Double) {
+    override suspend fun save(
+        key: String,
+        value: Double,
+    ) {
         val typeKey = getDoubleKey(key)
         val byteArray = value.toByteArray()
         saveData(typeKey, byteArray)
     }
 
-    suspend fun saveData(key: String, byteArray: ByteArray) {
+    suspend fun saveData(
+        key: String,
+        byteArray: ByteArray,
+    ) {
         val preferencesKey = stringPreferencesKey(key)
         val encryptedValue = encrypt(byteArray) ?: return
         nidDataStore.edit { preferences ->
@@ -185,42 +212,60 @@ internal object NidOAuthLocalDataSource : OAuthLocalDataSource {
     /**
      * load data
      */
-    override fun load(key: String, defaultValue: Int): Int {
+    override fun load(
+        key: String,
+        defaultValue: Int,
+    ): Int {
         val typeKey = getIntKey(key)
         return loadData(typeKey)?.let {
             ByteBuffer.wrap(it).int
         } ?: defaultValue
     }
 
-    override fun load(key: String, defaultValue: Long): Long {
+    override fun load(
+        key: String,
+        defaultValue: Long,
+    ): Long {
         val typeKey = getLongKey(key)
         return loadData(typeKey)?.let {
             ByteBuffer.wrap(it).long
         } ?: defaultValue
     }
 
-    override fun load(key: String, defaultValue: String?): String? {
+    override fun load(
+        key: String,
+        defaultValue: String?,
+    ): String? {
         val typeKey = getStringKey(key)
         return loadData(typeKey)?.let {
             String(it, Charsets.UTF_8)
         } ?: defaultValue
     }
 
-    override fun load(key: String, defaultValue: Boolean): Boolean {
+    override fun load(
+        key: String,
+        defaultValue: Boolean,
+    ): Boolean {
         val typeKey = getBooleanKey(key)
         return loadData(typeKey)?.let {
             it[0] == 1.toByte()
         } ?: defaultValue
     }
 
-    override fun load(key: String, defaultValue: Float): Float {
+    override fun load(
+        key: String,
+        defaultValue: Float,
+    ): Float {
         val typeKey = getFloatKey(key)
         return loadData(typeKey)?.let {
             ByteBuffer.wrap(it).float
         } ?: defaultValue
     }
 
-    override fun load(key: String, defaultValue: Double): Double {
+    override fun load(
+        key: String,
+        defaultValue: Double,
+    ): Double {
         val typeKey = getDoubleKey(key)
         return loadData(typeKey)?.let {
             ByteBuffer.wrap(it).double
@@ -235,38 +280,50 @@ internal object NidOAuthLocalDataSource : OAuthLocalDataSource {
     }
 
     /**
+     * remove data
+     *
+     * 저장 시 붙은 타입 프리픽스를 맞춰 삭제
+     * 대상(refresh_token, client_secret)은 모두 String으로 저장된 값
+     */
+    override suspend fun remove(vararg keys: String) {
+        nidDataStore.edit { preferences ->
+            keys.forEach { key ->
+                preferences.remove(stringPreferencesKey(getStringKey(key)))
+            }
+        }
+    }
+
+    /**
      * encryption / decryption methods
      */
-    private fun encrypt(plainText: ByteArray): String? =
-        runCatching {
-            val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey)
+    private fun encrypt(plainText: ByteArray): String? = runCatching {
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey)
 
-            val iv = cipher.iv
-            val cipherText = cipher.doFinal(plainText)
+        val iv = cipher.iv
+        val cipherText = cipher.doFinal(plainText)
 
-            val encodedIv = Base64.encodeToString(iv, Base64.NO_WRAP)
-            val encodedCipherText = Base64.encodeToString(cipherText, Base64.NO_WRAP)
+        val encodedIv = Base64.encodeToString(iv, Base64.NO_WRAP)
+        val encodedCipherText = Base64.encodeToString(cipherText, Base64.NO_WRAP)
 
-            "$encodedIv$IV_CIPHER_SEPARATOR$encodedCipherText"
-        }.onFailure { exception ->
-            NidLog.e("NidDataStore", "Encryption failed: ${exception.message}")
-        }.getOrNull()
+        "$encodedIv$IV_CIPHER_SEPARATOR$encodedCipherText"
+    }.onFailure { exception ->
+        NidLog.e("NidDataStore", "Encryption failed: ${exception.message}")
+    }.getOrNull()
 
-    private fun decrypt(encryptedData: String): ByteArray? =
-        runCatching {
-            val parts = encryptedData.split(IV_CIPHER_SEPARATOR)
-            require(parts.size == 2) { "Invalid encrypted data format" }
+    private fun decrypt(encryptedData: String): ByteArray? = runCatching {
+        val parts = encryptedData.split(IV_CIPHER_SEPARATOR)
+        require(parts.size == 2) { "Invalid encrypted data format" }
 
-            val decodedIv = Base64.decode(parts[0], Base64.NO_WRAP)
-            val decodedCipherText = Base64.decode(parts[1], Base64.NO_WRAP)
+        val decodedIv = Base64.decode(parts[0], Base64.NO_WRAP)
+        val decodedCipherText = Base64.decode(parts[1], Base64.NO_WRAP)
 
-            val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, decodedIv)
-            val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec)
+        val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, decodedIv)
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec)
 
-            cipher.doFinal(decodedCipherText)
-        }.onFailure { exception ->
-            NidLog.e("NidDataStore", "Decryption failed: ${exception.message}")
-        }.getOrNull()
+        cipher.doFinal(decodedCipherText)
+    }.onFailure { exception ->
+        NidLog.e("NidDataStore", "Decryption failed: ${exception.message}")
+    }.getOrNull()
 }

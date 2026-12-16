@@ -12,58 +12,47 @@ internal class NidDataMigrationManager(
     private val localDataSource: OAuthLocalDataSource,
     private val contextProvider: () -> Context,
     private val sharedPrefsFactory: (Context) -> SharedPreferences,
-    private val encryptedPrefsFactory: (Context) -> SharedPreferences
+    private val encryptedPrefsFactory: (Context) -> SharedPreferences,
 ) {
     private val appContext: Context
         get() = contextProvider()
 
     /**
-     * 마이그레이션 진행 중인지 여부 반환
-     *
-     * @return 마이그레이션 진행 중 여부
+     * 마이그레이션 진행 중 여부
      */
     private val _isMigrating = AtomicBoolean(false)
     val isMigrating: Boolean
         get() = _isMigrating.get()
 
     /**
-     * 모든 저장소에서 NidDataStore로 마이그레이션 진행
-     * 마이그레이션 실패 시 OAuth가 재진행되면 되기 때문에 별도의 처리 x
+     * 레거시 저장소에서 NidDataStore로 마이그레이션
+     * 실패해도 OAuth를 다시 진행하면 되므로 별도 처리 없음
      *
-     * 마이그레이션 우선순위:
-     * 1. EncryptedPreferences가 있으면 -> DataStore로 직접 마이그레이션
-     * 2. SharedPreferences가 있으면 -> DataStore로 직접 마이그레이션
-     * 3. 둘 다 없으면 -> 마이그레이션 스킵
+     * 우선순위: EncryptedPreferences > SharedPreferences, 둘 다 없으면 스킵
      */
     suspend fun migrateDataFromLegacyStores() {
-        // dataStore에 이미 core data가 존재한다면 마이그레이션 완료된 상태
+        // dataStore에 core data가 이미 있으면 마이그레이션 완료 상태
         if (!isMigrationNeeded()) {
             NidLog.i(TAG, "Already migrated to DataStore")
             return
         }
 
         try {
-            // 저장소 존재 여부 확인
             val hasSharedPreferences = hasDataInSharedPreferences()
             val hasEncryptedPreferences = hasDataInEncryptedPreferences()
 
-            // 마이그레이션할 데이터가 없으면 종료
             if (!hasSharedPreferences && !hasEncryptedPreferences) {
                 NidLog.i(TAG, "No legacy data found to migrate")
                 return
             }
 
-            // 마이그레이션 진행 세팅
             _isMigrating.set(true)
 
-            // 마이그레이션 진행
             if (hasEncryptedPreferences) {
-                // EncryptedPreferences -> DataStore 마이그레이션 및 정리
                 val encryptedPrefs = encryptedPrefsFactory(appContext)
                 migrateFromSharedPreferencesToDataStore(encryptedPrefs, ENCRYPTED_OAUTH_LOGIN_PREF_NAME)
                 clearPreferencesData(encryptedPrefs)
             } else {
-                // SharedPreferences -> DataStore 마이그레이션 및 정리
                 val sharedPrefs = sharedPrefsFactory(appContext)
                 migrateFromSharedPreferencesToDataStore(sharedPrefs, OLD_OAUTH_LOGIN_PREF_NAME)
                 clearPreferencesData(sharedPrefs)
@@ -75,15 +64,13 @@ internal class NidDataMigrationManager(
             NidLog.e(TAG, "Migration failed: ${e.message}")
             _isMigrating.set(false)
         } finally {
-            // 마이그레이션 성공 여부와 상관없이 기존 SharedPreferences 파일 모두 삭제
+            // 성공 여부와 상관없이 기존 SharedPreferences 파일 모두 삭제
             deleteOldSharedPreferences()
         }
     }
 
     /**
-     * SharedPreferences에 마이그레이션 필요 데이터 확인
-     *
-     * @return 마이그레이션 필요 데이터 존재 여부
+     * SharedPreferences에 마이그레이션할 데이터가 있는지 여부
      */
     private fun hasDataInSharedPreferences(): Boolean {
         return try {
@@ -98,9 +85,7 @@ internal class NidDataMigrationManager(
     }
 
     /**
-     * EncryptedPreferences에 마이그레이션 필요 데이터 확인
-     *
-     * @return 마이그레이션 필요 데이터 존재 여부
+     * EncryptedPreferences에 마이그레이션할 데이터가 있는지 여부
      */
     private fun hasDataInEncryptedPreferences(): Boolean {
         return try {
@@ -116,17 +101,16 @@ internal class NidDataMigrationManager(
 
     /**
      * SharedPreferences에서 DataStore로 마이그레이션
-     *
-     * @param prefs 마이그레이션을 진행할 SharedPreferences 인스턴스
      */
-    private suspend fun migrateFromSharedPreferencesToDataStore(prefs: SharedPreferences, prefName: String) {
+    private suspend fun migrateFromSharedPreferencesToDataStore(
+        prefs: SharedPreferences,
+        prefName: String,
+    ) {
         try {
             val allData = prefs.all
 
-            // 마이그레이션 할 데이터 없음
             if (allData.isEmpty()) return
 
-            // 데이터 마이그레이션 진행
             for ((key, value) in allData) {
                 if (value == null) continue
 
@@ -142,13 +126,14 @@ internal class NidDataMigrationManager(
     }
 
     /**
-     * 단일 아이템 마이그레이션 시도 (최대 3번)
+     * 단일 아이템 마이그레이션 (최대 3번 시도)
      *
-     * @param key 마이그레이션할 데이터의 키
-     * @param value 마이그레이션할 데이터의 값
      * @return 마이그레이션 성공 여부
      */
-    private suspend fun migrationItemWithRetry(key: String, value: Any): Boolean {
+    private suspend fun migrationItemWithRetry(
+        key: String,
+        value: Any,
+    ): Boolean {
         repeat(DEFAULT_TRY_COUNT) {
             try {
                 saveData(key, value)
@@ -176,8 +161,6 @@ internal class NidDataMigrationManager(
 
     /**
      * Preferences 데이터 삭제
-     *
-     * @param prefs 데이터 삭제할 SharedPreferences 인스턴스
      */
     private fun clearPreferencesData(prefs: SharedPreferences) {
         try {
@@ -190,20 +173,17 @@ internal class NidDataMigrationManager(
 
     /**
      * SharedPreferences 파일 삭제
-     *
-     * @param prefName 삭제할 SharedPreferences 이름
      */
     private fun deleteLegacyStore(prefName: String) {
         try {
-            // 파일이 존재하지 않은 경우 리턴
             val prefsFile = getSharedPreferencesFile(prefName) ?: return
 
-            // 파일 삭제 버저닝 처리
-            val isDelete = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                appContext.deleteSharedPreferences(prefName)
-            } else {
-                prefsFile.delete()
-            }
+            val isDelete =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    appContext.deleteSharedPreferences(prefName)
+                } else {
+                    prefsFile.delete()
+                }
 
             if (isDelete) {
                 NidLog.i(TAG, "$prefName sharedPreferences file deleted successfully")
@@ -217,12 +197,12 @@ internal class NidDataMigrationManager(
     }
 
     /**
-     * NidDataStore에 데이터 저장
-     *
-     * @param key 저장할 데이터의 키
-     * @param value 저장할 데이터의 값 (String, Int, Long, Boolean, Float, Double 타입 지원)
+     * NidDataStore에 데이터 저장 (String, Int, Long, Boolean, Float, Double 지원)
      */
-    private suspend fun saveData(key: String, value: Any?) {
+    private suspend fun saveData(
+        key: String,
+        value: Any?,
+    ) {
         when (value) {
             is String -> localDataSource.save(key, value)
             is Int -> localDataSource.save(key, value)
@@ -238,11 +218,7 @@ internal class NidDataMigrationManager(
     }
 
     /**
-     * Android Api 24 미만에서만 사용
-     * SharedPreferences 파일 가져오기
-     *
-     * @param prefName SharedPreferences 이름
-     * @return 찾은 preferences 파일, 없으면 null
+     * SharedPreferences 파일 반환, 없으면 null
      */
     private fun getSharedPreferencesFile(prefName: String): File? {
         val sharedPrefsDir = File(appContext.applicationInfo.dataDir, "shared_prefs")
@@ -251,10 +227,8 @@ internal class NidDataMigrationManager(
     }
 
     /**
-     * 마이그레이션 필요 여부 확인
-     * CoreClientInfo에 정의된 키들이 모두 NidDataStore에 존재하는지 확인
-     *
-     * @return 마이그레이션 필요 여부
+     * 마이그레이션 필요 여부
+     * CoreClientInfo 키 중 하나라도 NidDataStore에 없으면 필요
      */
     private suspend fun isMigrationNeeded(): Boolean = try {
         CoreClientInfo.entries.any {
@@ -269,18 +243,19 @@ internal class NidDataMigrationManager(
         private const val DEFAULT_TRY_COUNT = 3
 
         /**
-         * SharedPreferences 파일 이름 상수
+         * SharedPreferences 파일 이름
          */
         internal const val OLD_OAUTH_LOGIN_PREF_NAME = "NaverOAuthLoginPreferenceData"
         internal const val ENCRYPTED_OAUTH_LOGIN_PREF_NAME = "NaverOAuthLoginEncryptedPreferenceData"
 
         /**
-         * dataStore 마이그레이션 필요 여부 판단 core data key
+         * dataStore 마이그레이션 필요 여부를 판단하는 core data key
          */
-        private enum class CoreClientInfo(val key: String) {
+        private enum class CoreClientInfo(
+            val key: String,
+        ) {
             CLIENT_ID("CLIENT_ID"),
-            CLIENT_SECRET("CLIENT_SECRET"),
-            CLIENT_NAME("CLIENT_NAME")
+            CLIENT_NAME("CLIENT_NAME"),
         }
     }
 }

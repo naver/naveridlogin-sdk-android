@@ -28,7 +28,10 @@ internal object NidKeyStoreManager {
         }
     }
 
-    private fun createNewKeyStoreKey(keyAlias: String, keyAlgorithm: String): SecretKey {
+    private fun createNewKeyStoreKey(
+        keyAlias: String,
+        keyAlgorithm: String,
+    ): SecretKey {
         val keyGenerator = KeyGenerator.getInstance(keyAlgorithm, DEFAULT_PROVIDER)
         // API 23을 기준으로 키 생성 로직 분기
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
@@ -43,14 +46,15 @@ internal object NidKeyStoreManager {
 
     @RequiresApi(Build.VERSION_CODES.M)
     private fun getKeyGenParameterSpec(keyAlias: String): AlgorithmParameterSpec? =
-        KeyGenParameterSpec.Builder(
-            keyAlias,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        ).apply {
-            setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            setKeySize(DEFAULT_KEY_SIZE)
-            setRandomizedEncryptionRequired(true)
-            setUserAuthenticationRequired(false)
-        }.build()
+        KeyGenParameterSpec
+            .Builder(
+                keyAlias,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+            ).apply {
+                setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                setKeySize(DEFAULT_KEY_SIZE)
+                setRandomizedEncryptionRequired(true)
+                setUserAuthenticationRequired(false)
+            }.build()
 }

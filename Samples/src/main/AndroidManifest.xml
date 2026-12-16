@@ -26,7 +26,13 @@
         <activity
             android:name=".LegacyActivity"
             android:label="(구버전)네아로SDK Sample"
-            android:exported="true" />
+            android:exported="false">
+<!--            <intent-filter>-->
+<!--                <action android:name="android.intent.action.MAIN" />-->
+
+<!--                <category android:name="android.intent.category.LAUNCHER" />-->
+<!--            </intent-filter>-->
+        </activity>
     </application>
 
 </manifest>

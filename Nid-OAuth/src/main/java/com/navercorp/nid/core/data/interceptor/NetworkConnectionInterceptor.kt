@@ -5,8 +5,7 @@ import com.navercorp.nid.core.util.NidNetworkUtil
 import okhttp3.Interceptor
 import okhttp3.Response
 
-class NetworkConnectionInterceptor: Interceptor {
-
+class NetworkConnectionInterceptor : Interceptor {
     @Throws(NoConnectivityException::class)
     override fun intercept(chain: Interceptor.Chain): Response {
         if (NidNetworkUtil.isNotAvailable()) {
